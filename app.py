@@ -20,7 +20,7 @@ from src.session_manager import InvalidHistoryBundleError, SessionHistoryManager
 from pipeline import Pipeline
 
 st.set_page_config(
-    page_title="AI Software Engineering Assistant (v2)",
+    page_title="AI Project Architect",
     page_icon="🛠️",
     layout="wide",
 )
@@ -190,7 +190,7 @@ def main() -> None:
     pipeline = _get_pipeline()
 
     with st.sidebar:
-        st.title("⚙️ Configuration (v2)")
+        st.title("⚙️ Configuration")
 
         provider: ProviderName = st.selectbox(
             "LLM Provider",
@@ -264,7 +264,7 @@ def main() -> None:
             SessionHistoryManager.reset_session(st.session_state, embed_model=embed_model)
             st.rerun()
 
-    st.title("AI Software Engineering Assistant Chatbot (v2)")
+    st.title("AI Project Architect")
     st.caption(
         f"Active Stage: **`{st.session_state['current_stage']}`** | "
         "Guided flow: Discovery → SRS → HLD → TDD → LLD → Workflows"
