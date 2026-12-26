@@ -1,0 +1,6 @@
+\.groq_env
+\.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode

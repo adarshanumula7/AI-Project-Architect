@@ -1,0 +1,1 @@
+"""Core modular package for AI Software Engineering Assistant Chatbot (v2)."""
