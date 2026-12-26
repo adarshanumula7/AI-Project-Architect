@@ -1,6 +1,6 @@
 # AI Project Architect
 
-An AI-powered Software Architect & SDLC Planning Assistant built with **Streamlit**, **LlamaIndex**, **LiteLLM**, **FAISS**, **Docker**, and **Streamlit Cloud deployment**.
+An AI-powered Software Architect & SDLC Planning Platform built with **Streamlit**, **LlamaIndex**, **LiteLLM**, **FAISS**, and **MarkItDown**.
 
 It transforms a raw project idea—optionally grounded in session-uploaded reference documents—into a complete, step-by-step approved **SDLC documentation suite** (`SRS.md`, `HLD.md`, `TDD.md`, `LLD.md`, and `Workflows.md`).
 
@@ -8,13 +8,13 @@ It transforms a raw project idea—optionally grounded in session-uploaded refer
 
 ## 📌 Project Overview
 
-**AI Project Architect** acts as an interactive, guided software architect for solo developers, engineering teams, product managers, and students. Rather than jumping straight into unstructured answers or code, it enforces a disciplined **Software Development Life Cycle (SDLC)** flow:
+**AI Project Architect** functions as a guided, interactive software architect for solo developers, engineering teams, product managers, and students. Rather than jumping straight into unstructured answers or code, it enforces a disciplined **Software Development Life Cycle (SDLC)** workflow:
 
 * Clarifies requirements through structured project discovery
-* Enforces explicit human-in-the-loop approval gates between every SDLC phase
-* Grounds designs in your uploaded reference documents via session-isolated RAG
+* Enforces explicit human-in-the-loop approval gates between every SDLC stage
+* Grounds technical designs in your uploaded reference documents via session-isolated RAG
 * Supports **Bring Your Own Key (BYOK)** across **OpenAI**, **Groq**, and **HuggingFace**
-* Exports clean, copyable Markdown artifacts and portable session bundles
+* Exports clean, copyable Markdown deliverables and portable session bundles
 
 ---
 
@@ -23,7 +23,7 @@ It transforms a raw project idea—optionally grounded in session-uploaded refer
 ### 1. Gated 5-Stage SDLC Planning Workflow
 * Enforces step-by-step progression with explicit **Approve & Continue** and **Request Revisions** loops:
   `Idea Intake` → `Discovery` → `SRS` → `HLD` → `TDD` → `LLD` → `Workflows`
-* Approved upstream documents automatically become authoritative context for downstream stages.
+* Approved upstream documents automatically carry forward as authoritative context for downstream stages.
 * Generates structured artifacts with traceable IDs (`BR`, `FR`, `NFR`, `AC`) and embedded **Mermaid** diagrams (`C4`, flowcharts, sequence, and state diagrams).
 
 ### 2. Multi-Provider BYOK LLM Gateway & Live Quota Visibility
@@ -81,12 +81,12 @@ flowchart LR
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | `Streamlit` | Interactive sidebar controls, gated chat UI, usage meter, `.md` & history downloads |
+| **Frontend & Hosting** | `Streamlit`, `Streamlit Community Cloud` | Interactive sidebar controls, gated chat UI, usage meter, `.md` & history downloads |
 | **LLM Gateway** | `LiteLLM` | Unified OpenAI / Groq / HuggingFace routing, per-call BYOK auth & rate-limit headers |
 | **RAG Framework** | `LlamaIndex` (`llama-index-core`, `embeddings-huggingface`, `vector-stores-faiss`) | Document chunking (`SentenceSplitter`), `384`-dim embeddings, retrieval |
 | **Vector Store** | `FAISS` (`faiss-cpu`), `NumPy` | Per-session in-memory cosine/L2 vector similarity search |
 | **File Parsing** | `MarkItDown` | Lightweight text extraction across PDF, DOCX, PPTX, XLSX, HTML, and CSV |
-| **Deployment & CI/CD** | `Docker`, `Streamlit Cloud`, `GitHub Actions` | Containerized runtime and automated deployment workflows |
+| **Testing** | `Pytest` | Modular unit & integration testing |
 
 ---
 
@@ -102,7 +102,7 @@ AI_Project_Architect/
 │
 ├── src/                                        # Core modular application package
 │   ├── __init__.py
-│   ├── data_ingestion.py                           # Session-scoped FAISS RAG engine (DataIngestionModule)
+│   ├── data_ingestion.py                       # Session-scoped FAISS RAG engine (DataIngestionModule)
 │   ├── session_manager.py                      # st.session_state schema & JSON/MD history export/restore (CMP-SES)
 │   ├── orchestrator.py                         # Gated SDLC FSM & revision loop engine (CMP-ORC)
 │   ├── context_assembler.py                    # Stage prompt templates & token-budgeted context builder (CMP-CTX)
@@ -182,8 +182,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Core runtime dependencies (`requirements.txt`):
+`requirements.txt` *(configured with CPU-only PyTorch wheels for lightweight RAM usage)*:
 ```text
+--extra-index-url https://download.pytorch.org/whl/cpu
 streamlit
 litellm
 llama-index-core
@@ -201,7 +202,23 @@ pytest -v
 streamlit run app.py
 ```
 
-The app will open locally at `http://localhost:8501`.
+The application will open locally at `http://localhost:8501`.
+
+---
+
+## ☁️ Deploying to Streamlit Community Cloud
+
+1. Push your repository to GitHub.
+2. Go to **[share.streamlit.io](https://share.streamlit.io)** → **Create app** → **Deploy a public app from GitHub**.
+3. Set **Main file path** to `app.py` and select your branch.
+4. Under **Advanced settings** (before clicking Deploy):
+   * Select **Python 3.12** (or **3.11**).
+   * *(Optional)* Add a read-only Hugging Face token in **Secrets** to speed up `BAAI/bge-small-en-v1.5` embedding downloads on cold starts:
+     ```toml
+     HF_TOKEN = "hf_your_read_only_token"
+     ```
+   * No OpenAI or Groq keys are needed on the server because users enter their own **BYOK** keys directly in the UI.
+5. Click **Deploy**.
 
 ---
 
@@ -214,25 +231,6 @@ The app will open locally at `http://localhost:8501`.
 | `similarity_cutoff` | Pipeline (`CMP-RAG`) | `0.0` | Minimum cosine similarity score threshold for retrieved chunks |
 | `top_p` | Pipeline (`CMP-LLM`) | `0.95` | LLM nucleus sampling threshold |
 | `max_tokens` | Pipeline (`CMP-LLM`) | `4096` | Maximum tokens generated per SDLC stage response |
-
----
-
-## 🐳 Docker & Cloud Deployment
-
-### Build & Run Locally with Docker
-The `Dockerfile` builds a slim runtime image (excluding `docs/`, `tests/`, `.git/`, and `.venv/` via `.dockerignore`), runs as non-root UID `1000`, pre-caches `BAAI/bge-small-en-v1.5`, and exposes port `7860`:
-
-```bash
-docker build -t ai-project-architect .
-docker run --rm -p 7860:7860 ai-project-architect
-```
-
-Open `http://localhost:7860` in your browser. *(No environment API keys are required on the server because users enter BYOK keys directly in the UI.)*
-
-### Deployment Options
-* **Streamlit Community Cloud:** Deploy directly from your public GitHub repository by selecting `app.py` as the main file (no Docker required).
-* **Hugging Face Spaces (`sdk: docker`):** Uses the YAML frontmatter at the top of this `README.md` (`app_port: 7860`). Can be synced automatically via `.github/workflows/sync-to-hf.yml` using `HF_TOKEN` stored in GitHub Repository Secrets (`Settings → Secrets and variables → Actions`).
-* **Google Cloud Run / Container Platforms:** Deploy the Docker image directly on port `7860` with `2 GiB` memory recommended for `BAAI/bge-small-en-v1.5` + `faiss-cpu`.
 
 ---
 
